@@ -109,6 +109,8 @@
   /* Panel de canciones */
   #panel{position:fixed;inset:0;background:var(--negro);z-index:70;display:none;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch}
   #panel.on{display:flex}
+  #panel{overscroll-behavior:contain}
+  html.panel-on,html.panel-on body{overscroll-behavior-y:none}
   :root{--pend:#F6B23C;--toc:#B69CFF}
   .p-top{position:sticky;top:0;background:var(--negro);border-bottom:3px solid var(--verde);padding:max(10px,env(safe-area-inset-top)) 16px 8px;text-align:center;z-index:2}
   .p-reloj{font-size:clamp(40px,12vw,60px);font-weight:900;letter-spacing:1px;font-variant-numeric:tabular-nums;line-height:1.1}
@@ -532,11 +534,13 @@ function reloj(){
 }
 function abrirPanel(){
   cerrarTeclado(); cerrarAlfa();
-  $('panel').classList.add('on'); $('panel').scrollTop = 0; document.body.style.overflow = 'hidden';
+  $('panel').classList.add('on'); $('panel').scrollTop = 0; document.body.style.overflow = 'hidden'; document.documentElement.classList.add('panel-on');
+  try{ sessionStorage.setItem('vivoPanel', '1'); }catch(e){}
   $('pEstado').classList.remove('on'); reloj(); cargarLista();
   clearInterval(timerPanel); timerPanel = setInterval(cargarLista, 7000);
 }
-$('pCerrar').onclick = () => { $('panel').classList.remove('on'); document.body.style.overflow = ''; clearInterval(timerPanel); clearTimeout(timerReloj); window.scrollTo(0,0); };
+$('pCerrar').onclick = () => { $('panel').classList.remove('on'); document.body.style.overflow = ''; document.documentElement.classList.remove('panel-on');
+  try{ sessionStorage.removeItem('vivoPanel'); }catch(e){} clearInterval(timerPanel); clearTimeout(timerReloj); window.scrollTo(0,0); };
 
 /* Barra parpadeante en el campo activo */
 const caret = $('caret'), medidor = document.createElement('canvas').getContext('2d');
@@ -558,6 +562,9 @@ function pintarCaret(){
   requestAnimationFrame(pintarCaret);
 }
 requestAnimationFrame(pintarCaret);
+
+/* Si se recarga la página estando en el listado, se vuelve al listado */
+try{ if (sessionStorage.getItem('vivoPanel') === '1') abrirPanel(); }catch(e){}
 </script>
 </body>
 </html>
