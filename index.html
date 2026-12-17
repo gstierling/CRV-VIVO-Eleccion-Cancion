@@ -93,6 +93,44 @@
   #modoBuscar.off{display:none}
   .campo.invalido #buscar,.campo.invalido .manual input:placeholder-shown{border-color:var(--rojo)}
 
+
+  /* Clave */
+  .clave{margin-top:26px;display:flex;flex-direction:column;align-items:center;gap:10px}
+  .clave .puntos{display:flex;gap:6px;min-height:12px}
+  .clave .puntos i{width:10px;height:10px;border-radius:50%;background:#333}
+  .clave .puntos i.on{background:var(--verde)}
+  .clave .letras{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;width:100%;max-width:420px}
+  .clave .letras button{font:inherit;font-size:20px;font-weight:900;padding:10px 0;border-radius:10px;border:2px solid #2a2a2a;background:#141414;color:#6d6d6d;cursor:pointer}
+  .clave .letras button:active{background:#262626;color:var(--blanco)}
+  .clave.error .puntos i{background:var(--rojo)}
+  .clave.error{animation:temblor .35s}
+  @keyframes temblor{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+  /* Panel de canciones */
+  #panel{position:fixed;inset:0;background:var(--negro);z-index:70;display:none;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #panel.on{display:flex}
+  .p-top{position:sticky;top:0;background:var(--negro);border-bottom:3px solid var(--verde);padding:max(14px,env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:2}
+  .p-top h2{font-size:clamp(24px,6.5vw,32px);font-weight:900}
+  .p-top h2 span{color:var(--verde)}
+  .p-top .p-est{font-size:14px;font-weight:700;color:var(--gris);margin-top:2px}
+  .p-top button{background:transparent;border:2px solid var(--gris);color:var(--blanco);font:inherit;font-weight:800;font-size:16px;padding:10px 14px;border-radius:12px;cursor:pointer;flex-shrink:0}
+  .p-cuerpo{width:100%;max-width:760px;margin:0 auto;padding:14px 12px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+  .p-sec{font-size:clamp(22px,6vw,28px);font-weight:900;margin-top:10px;display:flex;align-items:center;gap:10px}
+  .p-sec .n{background:var(--verde);color:var(--blanco);border-radius:999px;font-size:18px;padding:2px 12px}
+  .p-sec.toc{margin-top:26px;padding-top:18px;border-top:2px solid var(--linea)}
+  .p-vacio{color:var(--gris);font-weight:700;font-size:18px;padding:10px 4px}
+  .ficha{display:flex;align-items:center;gap:14px;background:var(--panel);border:2px solid var(--linea);border-radius:18px;padding:14px}
+  .ficha.toc{opacity:.75;border-color:var(--verde2)}
+  .f-silla{width:86px;flex-shrink:0;text-align:center;border-right:2px solid var(--linea);padding-right:12px}
+  .f-silla .num{font-size:clamp(40px,12vw,54px);font-weight:900;line-height:1}
+  .f-silla .hora{font-size:15px;font-weight:800;color:var(--gris);margin-top:6px}
+  .f-info{flex:1;min-width:0}
+  .f-info .art{font-size:clamp(16px,4.4vw,19px);font-weight:800;color:var(--gris);text-transform:uppercase;letter-spacing:.3px}
+  .f-info .can{font-size:clamp(21px,5.8vw,26px);font-weight:900;color:var(--verde);line-height:1.15;margin:3px 0;word-break:break-word}
+  .f-info .per{font-size:clamp(17px,4.6vw,20px);font-weight:700;color:var(--blanco)}
+  .f-check{width:58px;height:58px;flex-shrink:0;border-radius:14px;border:3px solid var(--verde);background:transparent;color:var(--blanco);font-size:32px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .ficha.toc .f-check{background:var(--verde)}
+  .f-check:disabled{opacity:.4}
   #caret{position:absolute;width:3px;background:#000;border-radius:2px;pointer-events:none;display:none;z-index:40;animation:parpadeo 1s steps(1) infinite}
   @keyframes parpadeo{50%{opacity:0}}
 
@@ -148,6 +186,10 @@
   </div>
 
   <p class="pie">CicloRecreoVía</p>
+  <div class="clave" id="clave">
+    <div class="puntos" id="clavePuntos"></div>
+    <div class="letras" id="claveLetras"></div>
+  </div>
   <div class="espacio-teclado" id="espacio"></div>
 </div>
 
@@ -161,6 +203,18 @@
   </div>
 </div>
 <div id="tecladoAlfa"><div class="visor"><span id="alfaTitulo"></span><strong id="alfaVisor"></strong></div><div id="alfaFilas"></div></div>
+<div id="panel">
+  <div class="p-top">
+    <div><h2>Canciones <span>Vivo</span></h2><div class="p-est" id="pEstado">Cargando…</div></div>
+    <button type="button" id="pCerrar">Volver</button>
+  </div>
+  <div class="p-cuerpo">
+    <div class="p-sec">Por tocar <span class="n" id="nPend">0</span></div>
+    <div id="lPend"></div>
+    <div class="p-sec toc">Temas tocando <span class="n" id="nToc">0</span></div>
+    <div id="lToc"></div>
+  </div>
+</div>
 <div id="caret"></div>
 <div id="overlay">Enviando…</div>
 
@@ -343,6 +397,92 @@ $('btnNuevo').addEventListener('click', () => {
   $('confirmacion').style.display = 'none'; $('form').style.display = 'flex';
   window.scrollTo({top:0,behavior:'smooth'});
 });
+
+/* Clave VIVOCANCIÓN (se teclea al revés, con las dos últimas letras intercambiadas) */
+const PALABRA = ['V','I','V','O','C','A','N','C','I','Ó','N'];
+const CLAVE = 'NÓICNACOVVI';
+let tecleado = '';
+function pintarPuntos(){ $('clavePuntos').innerHTML = PALABRA.map((_,i) => `<i class="${i < tecleado.length ? 'on' : ''}"></i>`).join(''); }
+$('claveLetras').innerHTML = PALABRA.map(l => `<button type="button" data-l="${l}">${l}</button>`).join('');
+pintarPuntos();
+$('claveLetras').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  tecleado += b.dataset.l; pintarPuntos();
+  if (tecleado.length < CLAVE.length) return;
+  if (tecleado === CLAVE){ tecleado = ''; pintarPuntos(); abrirPanel(); }
+  else { $('clave').classList.add('error'); setTimeout(() => { $('clave').classList.remove('error'); tecleado = ''; pintarPuntos(); }, 600); }
+});
+
+/* Panel de canciones elegidas */
+let registros = [], timerPanel = null, enviando = 0;
+function jsonp(params){
+  return new Promise((res, rej) => {
+    const cb = 'cbLista' + Date.now() + Math.floor(Math.random()*1000), s = document.createElement('script');
+    const t = setTimeout(() => { fin(); rej(new Error('Tiempo de espera agotado')); }, 15000);
+    function fin(){ clearTimeout(t); delete window[cb]; s.remove(); }
+    window[cb] = d => { fin(); res(d); };
+    s.onerror = () => { fin(); rej(new Error('Sin conexión')); };
+    s.src = SCRIPT_URL + '?' + new URLSearchParams({ ...params, callback: cb }).toString();
+    document.body.appendChild(s);
+  });
+}
+async function cargarLista(){
+  if (enviando) return;
+  try{
+    const d = await jsonp({ action: 'lista' });
+    if (!d.ok) throw new Error(d.error || 'Error');
+    if (enviando) return;
+    registros = d.registros || [];
+    pintarPanel();
+    const ahora = new Date().toLocaleTimeString('es-CL', { hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false });
+    $('pEstado').textContent = 'Registros de hoy · actualizado ' + ahora;
+  }catch(err){ $('pEstado').textContent = 'No se pudo actualizar (' + err.message + ')'; }
+}
+function ficha(r){
+  const el = document.createElement('div'); el.className = 'ficha' + (r.tocando ? ' toc' : '');
+  el.innerHTML = '<div class="f-silla"><div class="num"></div><div class="hora"></div></div><div class="f-info"><div class="art"></div><div class="can"></div><div class="per"></div></div><button type="button" class="f-check"></button>';
+  el.querySelector('.num').textContent = r.silla;
+  el.querySelector('.hora').textContent = r.hora;
+  el.querySelector('.art').textContent = r.artista;
+  el.querySelector('.can').textContent = r.cancion;
+  el.querySelector('.per').textContent = r.nombre;
+  const b = el.querySelector('.f-check'); b.textContent = r.tocando ? '✓' : '';
+  b.setAttribute('aria-label', r.tocando ? 'Devolver a por tocar' : 'Pasar a temas tocando');
+  b.onclick = () => marcarTocando(r, b);
+  return el;
+}
+function pintarPanel(){
+  const pend = registros.filter(r => !r.tocando);
+  const toc = registros.filter(r => r.tocando).sort((a,b) => (a.tocando > b.tocando) - (a.tocando < b.tocando));
+  $('nPend').textContent = pend.length.toLocaleString('es-CL'); $('nToc').textContent = toc.length.toLocaleString('es-CL');
+  const lp = $('lPend'), lt = $('lToc'); lp.innerHTML = ''; lt.innerHTML = '';
+  if (!pend.length) lp.innerHTML = '<div class="p-vacio">No hay canciones pendientes.</div>';
+  if (!toc.length) lt.innerHTML = '<div class="p-vacio">Aún no hay temas tocando.</div>';
+  const fp = document.createDocumentFragment(); pend.forEach(r => fp.appendChild(ficha(r))); lp.appendChild(fp);
+  const ft = document.createDocumentFragment(); toc.forEach(r => ft.appendChild(ficha(r))); lt.appendChild(ft);
+  [lp, lt].forEach(l => { l.style.display = 'flex'; l.style.flexDirection = 'column'; l.style.gap = '12px'; });
+}
+async function marcarTocando(r, boton){
+  const antes = r.tocando;
+  r.tocando = antes ? '' : new Date().toLocaleTimeString('es-CL', { hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false });
+  boton.disabled = true; enviando++; pintarPanel();
+  try{
+    const resp = await fetch(SCRIPT_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({ action:'tocando', fila: r.fila, tocando: r.tocando }) });
+    const j = await resp.json().catch(() => ({ ok:true }));
+    if (j.ok === false) throw new Error(j.error || 'Error');
+  }catch(err){
+    r.tocando = antes; pintarPanel();
+    alert('No se pudo guardar el cambio. Inténtalo de nuevo.\n(' + err.message + ')');
+  }finally{ enviando--; }
+}
+function abrirPanel(){
+  cerrarTeclado(); cerrarAlfa();
+  $('panel').classList.add('on'); $('panel').scrollTop = 0; document.body.style.overflow = 'hidden';
+  $('pEstado').textContent = 'Cargando…'; cargarLista();
+  clearInterval(timerPanel); timerPanel = setInterval(cargarLista, 15000);
+}
+$('pCerrar').onclick = () => { $('panel').classList.remove('on'); document.body.style.overflow = ''; clearInterval(timerPanel); };
 
 /* Barra parpadeante en el campo activo */
 const caret = $('caret'), medidor = document.createElement('canvas').getContext('2d');
