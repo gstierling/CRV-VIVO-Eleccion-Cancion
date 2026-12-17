@@ -114,21 +114,21 @@
   html.panel-on,html.panel-on body{overscroll-behavior-y:none}
   :root{--pend:#F6B23C;--toc:#B69CFF}
   .p-top{position:sticky;top:0;background:var(--negro);border-bottom:3px solid var(--verde);padding:max(10px,env(safe-area-inset-top)) 16px 8px;text-align:center;z-index:2}
-  .p-reloj{font-size:clamp(40px,12vw,60px);font-weight:900;letter-spacing:1px;font-variant-numeric:tabular-nums;line-height:1.1}
+  .p-reloj{display:flex;align-items:baseline;justify-content:center;gap:10px;flex-wrap:nowrap;white-space:nowrap;font-size:clamp(36px,11vw,58px);font-weight:900;letter-spacing:1px;font-variant-numeric:tabular-nums;line-height:1.1}
   .p-err{display:none;color:var(--rojo);font-size:14px;font-weight:800;margin-top:2px}
   .p-err.on{display:block}
   .p-cuerpo{width:100%;max-width:760px;margin:0 auto;padding:12px 10px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
   .p-sec{font-size:clamp(24px,6.5vw,30px);font-weight:900;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--pend)}
-  .p-sec .n{background:var(--pend);color:#000;border-radius:999px;font-size:18px;padding:1px 12px}
+  .p-sec .n{font-weight:900}
   .p-sec.toc{color:var(--toc);margin-top:20px;padding-top:16px;border-top:2px solid var(--linea)}
-  .p-sec.toc .n{background:var(--toc)}
+    .p-espera{font-size:.5em;color:var(--pend);font-weight:900}
   .p-vacio{color:var(--gris);font-weight:700;font-size:17px;padding:6px 4px;text-align:center}
   .ficha{display:flex;align-items:center;gap:12px;background:var(--panel);border:2px solid var(--linea);border-radius:16px;padding:8px 10px}
   .ficha.toc{border-color:#4a3f75}
-  .f-silla{width:74px;flex-shrink:0;text-align:center;border-right:2px solid var(--linea);padding-right:10px}
+  .f-silla{width:84px;flex-shrink:0;text-align:center;border-right:2px solid var(--linea);padding-right:10px}
   .f-silla .lbl{font-size:11px;font-weight:800;color:var(--gris);letter-spacing:.5px;line-height:1}
   .f-silla .num{font-size:clamp(32px,9.5vw,42px);font-weight:900;line-height:1.05}
-  .f-silla .hora{font-size:13px;font-weight:800;color:var(--gris);margin-top:2px;font-variant-numeric:tabular-nums}
+  .f-silla .hora{white-space:nowrap;font-size:12.5px;font-weight:800;color:var(--gris);margin-top:2px;font-variant-numeric:tabular-nums}
   .f-info{flex:1;min-width:0}
   .f-info .art{font-size:clamp(14px,3.9vw,16px);font-weight:800;color:var(--gris);text-transform:uppercase;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .f-info .can{font-size:clamp(18px,5vw,22px);font-weight:900;color:var(--pend);line-height:1.15;margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -214,13 +214,13 @@
 <div id="tecladoAlfa"><div class="visor"><span id="alfaTitulo"></span><strong id="alfaVisor"></strong></div><div id="alfaFilas"></div></div>
 <div id="panel">
   <div class="p-top">
-    <div class="p-reloj" id="pReloj">--:--:--</div>
+    <div class="p-reloj"><span id="pReloj">--:--:--</span><span class="p-espera" id="pEspera"></span></div>
     <div class="p-err" id="pEstado"></div>
   </div>
   <div class="p-cuerpo">
-    <div class="p-sec">Por tocar <span class="n" id="nPend">0</span></div>
+    <div class="p-sec">Por tocar <span>(<span class="n" id="nPend">0</span>)</span></div>
     <div id="lPend"></div>
-    <div class="p-sec toc">Temas tocando <span class="n" id="nToc">0</span></div>
+    <div class="p-sec toc">Temas tocando <span>(<span class="n" id="nToc">0</span>)</span></div>
     <div id="lToc"></div>
     <button type="button" class="p-volver" id="pCerrar">Volver al formulario</button>
   </div>
@@ -452,16 +452,21 @@ $('claveLetras').addEventListener('click', e => {
 /* Panel de canciones elegidas */
 let registros = [], timerPanel = null, enviando = 0, cargando = false;
 const abiertas = new Set();
-function transcurrido(h){
-  const m = /^(\d{1,2}):(\d{2}):(\d{2})$/.exec(h || ''); if (!m) return '';
-  const ahora = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Santiago' }));
-  let seg = ahora.getHours()*3600 + ahora.getMinutes()*60 + ahora.getSeconds() - (+m[1]*3600 + +m[2]*60 + +m[3]);
+function aSeg(h){ const m = /^(\d{1,2}):(\d{2}):(\d{2})$/.exec(h || ''); return m ? +m[1]*3600 + +m[2]*60 + +m[3] : null; }
+function segAhora(){ const a = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Santiago' })); return a.getHours()*3600 + a.getMinutes()*60 + a.getSeconds(); }
+function formato(seg){
   if (seg < 0) seg = 0;
   if (seg < 60) return '(' + seg + ' s)';
-  const min = Math.floor(seg / 60), s2 = String(seg % 60).padStart(2, '0');
-  return '(' + min + 'm ' + s2 + 's)';
+  return '(' + Math.floor(seg / 60) + 'm ' + String(seg % 60).padStart(2, '0') + 's)';
 }
-function actualizarTiempos(){ document.querySelectorAll('#panel .hora[data-h]').forEach(el => { el.textContent = transcurrido(el.dataset.h); }); }
+/* Tiempo de espera: hasta ahora si está por tocar; congelado al pasar a "Temas tocando" */
+function espera(h, fin){ const i = aSeg(h); if (i == null) return null; const f = aSeg(fin); return (f != null ? f : segAhora()) - i; }
+function actualizarTiempos(){
+  document.querySelectorAll('#panel .hora[data-h]').forEach(el => { const s = espera(el.dataset.h, el.dataset.fin); el.textContent = s == null ? '' : formato(s); });
+  let max = null;
+  registros.forEach(r => { if (!r.tocando){ const s = espera(r.hora); if (s != null && (max == null || s > max)) max = s; } });
+  $('pEspera').textContent = max == null ? '' : formato(max);
+}
 function jsonp(params){
   return new Promise((res, rej) => {
     const cb = 'cbLista' + Date.now() + Math.floor(Math.random()*1000), s = document.createElement('script');
@@ -491,6 +496,7 @@ function ficha(r){
   el.innerHTML = '<div class="f-silla"><div class="lbl">Silla</div><div class="num"></div><div class="hora"></div></div><div class="f-info"><div class="art"></div><div class="can"></div><div class="per"></div></div><button type="button" class="f-check"></button>';
   el.querySelector('.num').textContent = r.silla;
   el.querySelector('.hora').dataset.h = r.hora;
+  if (r.tocando) el.querySelector('.hora').dataset.fin = r.tocando;
   if (abiertas.has(r.fila)) el.classList.add('abierta');
   el.onclick = ev => { if (ev.target.closest('.f-check')) return; el.classList.toggle('abierta'); if (el.classList.contains('abierta')) abiertas.add(r.fila); else abiertas.delete(r.fila); };
   el.querySelector('.art').textContent = r.artista;
