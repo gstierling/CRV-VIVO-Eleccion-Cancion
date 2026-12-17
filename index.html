@@ -60,6 +60,27 @@
   .espacio-teclado{height:0;transition:height .2s}
   .espacio-teclado.on{height:330px}
 
+  /* Buscador de canciones */
+  .estado{color:var(--gris);font-weight:700;font-size:15px;margin-top:8px;min-height:0}
+  .resultados{list-style:none;margin-top:8px;border-radius:14px;overflow:hidden}
+  .resultados li{background:#1c1c1c;border-bottom:1px solid var(--linea);padding:10px 12px;cursor:pointer;display:flex;align-items:center;gap:14px}
+  .cover{width:60px;height:60px;border-radius:10px;object-fit:cover;background:#2a2a2a;flex-shrink:0}
+  .cover.grande{width:78px;height:78px}
+  .txt{flex:1;min-width:0}
+  .resultados li:active{background:#2a2a2a}
+  .resultados .r-c{font-size:clamp(17px,4.6vw,20px);font-weight:800;color:var(--blanco)}
+  .resultados .r-a{font-size:clamp(15px,4vw,17px);font-weight:700;color:var(--verde);margin-top:2px}
+  .link{background:none;border:none;color:var(--gris);font:inherit;font-weight:800;font-size:16px;text-decoration:underline;margin-top:12px;cursor:pointer;padding:4px 0}
+  .elegida{display:none;align-items:center;gap:14px;background:#1c1c1c;border:3px solid var(--verde);border-radius:14px;padding:14px 16px}
+  .elegida.on{display:flex}
+  .el-cancion{font-size:clamp(19px,5vw,22px);font-weight:900}
+  .el-artista{font-size:clamp(16px,4.4vw,19px);font-weight:800;color:var(--verde);margin-top:2px}
+  .elegida button{background:transparent;border:2px solid var(--gris);color:var(--blanco);font:inherit;font-weight:800;font-size:15px;padding:8px 12px;border-radius:10px;cursor:pointer;flex-shrink:0}
+  .manual{display:none;flex-direction:column;gap:12px}
+  .manual.on{display:flex}
+  #modoBuscar.off{display:none}
+  .campo.invalido #buscar,.campo.invalido .manual input:placeholder-shown{border-color:var(--rojo)}
+
   #overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:60;font-size:22px;font-weight:900}
 </style>
 </head>
@@ -82,9 +103,24 @@
       <div class="msg-error">Ingresa tu nombre y apellido</div>
     </div>
     <div class="campo" data-campo="cancion">
-      <label for="cancion">Canción que te gustaría escuchar <b>*</b></label>
-      <input id="cancion" type="text" maxlength="120" placeholder="Canción y artista">
-      <div class="msg-error">Ingresa la canción que te gustaría escuchar</div>
+      <label for="buscar">Canción que te gustaría escuchar <b>*</b></label>
+      <div id="modoBuscar">
+        <input id="buscar" type="text" maxlength="100" placeholder="Busca por canción o artista" autocomplete="off" autocorrect="off" spellcheck="false">
+        <div id="estado" class="estado"></div>
+        <ul id="resultados" class="resultados"></ul>
+        <button type="button" class="link" id="btnManual">No la encuentro, la escribo yo</button>
+      </div>
+      <div id="elegida" class="elegida">
+        <img id="elImg" class="cover grande" alt="">
+        <div class="txt"><div class="el-cancion" id="elCancion"></div><div class="el-artista" id="elArtista"></div></div>
+        <button type="button" id="btnCambiar">Cambiar</button>
+      </div>
+      <div id="modoManual" class="manual">
+        <input id="manArtista" type="text" maxlength="80" placeholder="Artista">
+        <input id="manCancion" type="text" maxlength="100" placeholder="Canción">
+        <button type="button" class="link" id="btnVolver">Volver al buscador</button>
+      </div>
+      <div class="msg-error">Elige o escribe la canción y el artista</div>
     </div>
     <button type="submit" class="enviar" id="btnEnviar">ENVIAR 🎶</button>
   </form>
@@ -135,10 +171,75 @@ teclado.addEventListener('click', e => {
   $('visor').textContent = silla.value || '–';
   if (silla.value) marcar('silla', true);
 });
-['nombre','cancion'].forEach(id => {
-  $(id).addEventListener('focus', cerrarTeclado);
-  $(id).addEventListener('input', () => { if ($(id).value.trim()) marcar(id, true); });
+$('nombre').addEventListener('focus', cerrarTeclado);
+$('nombre').addEventListener('input', () => { if ($('nombre').value.trim()) marcar('nombre', true); });
+['buscar','manArtista','manCancion'].forEach(id => $(id).addEventListener('focus', cerrarTeclado));
+
+/* Buscador de canciones (catálogo de Apple, solo texto: canción y artista) */
+let eleccion = null, modoManual = false, timer = null, nBusq = 0;
+function setEstado(t){ $('estado').textContent = t; }
+function limpiarResultados(){ $('resultados').innerHTML = ''; }
+$('buscar').addEventListener('input', () => {
+  clearTimeout(timer);
+  const q = $('buscar').value.trim();
+  if (q.length < 2){ limpiarResultados(); setEstado(''); return; }
+  setEstado('Buscando…');
+  timer = setTimeout(() => buscar(q), 450);
 });
+function buscar(q){
+  const id = ++nBusq, cb = 'cbItunes' + id;
+  const s = document.createElement('script');
+  const fin = () => { delete window[cb]; s.remove(); };
+  window[cb] = data => {
+    fin(); if (id !== nBusq) return;
+    const vistos = new Set(), lista = [];
+    (data.results || []).forEach(r => {
+      if (!r.trackName || !r.artistName) return;
+      const k = (r.trackName + '|' + r.artistName).toLowerCase();
+      if (!vistos.has(k)){ vistos.add(k); lista.push({cancion:r.trackName, artista:r.artistName, img:(r.artworkUrl100||r.artworkUrl60||'')}); }
+    });
+    mostrar(lista.slice(0, 8));
+  };
+  s.onerror = () => { fin(); if (id === nBusq){ limpiarResultados(); setEstado('No se pudo buscar. Puedes escribirla tú.'); } };
+  s.src = 'https://itunes.apple.com/search?media=music&entity=song&country=CL&limit=20&term=' + encodeURIComponent(q) + '&callback=' + cb;
+  document.body.appendChild(s);
+}
+function mostrar(lista){
+  const ul = $('resultados'); limpiarResultados();
+  if (!lista.length){ setEstado('Sin resultados. Prueba con otras palabras o escríbela tú.'); return; }
+  setEstado('Toca tu canción:');
+  lista.forEach(o => {
+    const li = document.createElement('li');
+    const im = document.createElement('img'); im.className = 'cover'; im.alt = ''; if (o.img) im.src = o.img; else im.style.visibility = 'hidden';
+    const tx = document.createElement('div'); tx.className = 'txt';
+    const c = document.createElement('div'); c.className = 'r-c'; c.textContent = o.cancion;
+    const a = document.createElement('div'); a.className = 'r-a'; a.textContent = o.artista;
+    tx.append(c, a); li.append(im, tx); li.onclick = () => elegir(o); ul.appendChild(li);
+  });
+}
+function elegir(o){
+  eleccion = o; $('elImg').src = o.img ? o.img.replace('100x100bb','300x300bb') : ''; $('elImg').style.display = o.img ? 'block' : 'none'; $('elCancion').textContent = o.cancion; $('elArtista').textContent = o.artista;
+  $('modoBuscar').classList.add('off'); $('elegida').classList.add('on'); marcar('cancion', true);
+  document.activeElement && document.activeElement.blur();
+}
+function irABuscar(){
+  eleccion = null; modoManual = false; $('buscar').value = ''; limpiarResultados(); setEstado('');
+  $('elegida').classList.remove('on'); $('modoManual').classList.remove('on'); $('modoBuscar').classList.remove('off');
+}
+$('btnCambiar').onclick = () => { irABuscar(); $('buscar').focus(); };
+$('btnVolver').onclick = irABuscar;
+$('btnManual').onclick = () => {
+  modoManual = true; $('modoBuscar').classList.add('off'); $('modoManual').classList.add('on');
+  const q = $('buscar').value.trim(); if (q && !$('manCancion').value) $('manCancion').value = q;
+  $('manArtista').focus();
+};
+['manArtista','manCancion'].forEach(id => $(id).addEventListener('input', () => {
+  if ($('manArtista').value.trim() && $('manCancion').value.trim()) marcar('cancion', true);
+}));
+function cancionActual(){
+  if (modoManual) return { artista: $('manArtista').value.trim(), cancion: $('manCancion').value.trim(), origen: 'Escrita' };
+  return eleccion ? { artista: eleccion.artista, cancion: eleccion.cancion, origen: 'Buscador' } : { artista:'', cancion:'', origen:'' };
+}
 document.addEventListener('click', e => {
   if (!teclado.contains(e.target) && e.target !== silla) cerrarTeclado();
 });
@@ -146,9 +247,10 @@ document.addEventListener('click', e => {
 /* Validación */
 function marcar(id, ok){
   const c = document.querySelector(`[data-campo="${id}"]`);
-  c.classList.toggle('invalido', !ok); $(id).classList.toggle('error', !ok);
+  c.classList.toggle('invalido', !ok); if ($(id)) $(id).classList.toggle('error', !ok);
 }
 function validar(id){
+  if (id === 'cancion'){ const c = cancionActual(); const ok = !!(c.artista && c.cancion); marcar(id, ok); return ok; }
   const v = $(id).value.trim();
   let ok = v.length > 0;
   if (id === 'nombre') ok = v.split(/\s+/).filter(Boolean).length >= 2;
@@ -159,7 +261,8 @@ $('form').addEventListener('submit', async e => {
   e.preventDefault(); cerrarTeclado();
   const ok = ['silla','nombre','cancion'].map(validar).every(Boolean);
   if (!ok){ const p = document.querySelector('.campo.invalido input'); p && p.scrollIntoView({behavior:'smooth',block:'center'}); return; }
-  const datos = { silla: silla.value.trim(), nombre: $('nombre').value.trim(), cancion: $('cancion').value.trim() };
+  const c = cancionActual();
+  const datos = { silla: silla.value.trim(), nombre: $('nombre').value.trim(), artista: c.artista, cancion: c.cancion };
   $('btnEnviar').disabled = true; $('overlay').style.display = 'flex';
   try{
     if (!SCRIPT_URL) throw new Error('Falta la URL del Web App');
@@ -176,7 +279,7 @@ $('form').addEventListener('submit', async e => {
 });
 
 $('btnNuevo').addEventListener('click', () => {
-  $('form').reset(); silla.value = '';
+  $('form').reset(); silla.value = ''; irABuscar();
   document.querySelectorAll('.campo').forEach(c => c.classList.remove('invalido'));
   document.querySelectorAll('input').forEach(i => i.classList.remove('error'));
   $('confirmacion').style.display = 'none'; $('form').style.display = 'flex';
