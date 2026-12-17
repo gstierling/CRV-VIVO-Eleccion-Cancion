@@ -45,6 +45,7 @@
   #confirmacion .check{width:86px;height:86px;border-radius:50%;background:var(--verde);margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:900}
   #confirmacion h2{font-size:clamp(26px,7vw,34px);font-weight:900;color:var(--verde)}
   #confirmacion p{font-size:clamp(18px,4.8vw,22px);font-weight:700;line-height:1.4}
+  body.enviado h1,body.enviado .bajada,#btnNuevo{display:none!important}
   .nuevo{background:transparent;border:3px solid var(--verde);color:var(--blanco);font:inherit;font-size:20px;font-weight:900;padding:16px;border-radius:16px;cursor:pointer}
 
   /* Teclado numérico propio */
@@ -416,7 +417,7 @@ $('form').addEventListener('submit', async e => {
     const r = await fetch(SCRIPT_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(datos) });
     const j = await r.json().catch(()=>({ok:true}));
     if (j.ok === false) throw new Error(j.error || 'Error al guardar');
-    $('form').style.display = 'none'; $('confirmacion').style.display = 'flex';
+    $('form').style.display = 'none'; $('confirmacion').style.display = 'flex'; document.body.classList.add('enviado');
     window.scrollTo({top:0,behavior:'smooth'});
   }catch(err){
     alert('No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.\n(' + err.message + ')');
@@ -429,7 +430,7 @@ $('btnNuevo').addEventListener('click', () => {
   $('form').reset(); silla.value = ''; irABuscar();
   document.querySelectorAll('.campo').forEach(c => c.classList.remove('invalido'));
   document.querySelectorAll('input').forEach(i => i.classList.remove('error'));
-  $('confirmacion').style.display = 'none'; $('form').style.display = 'flex';
+  $('confirmacion').style.display = 'none'; document.body.classList.remove('enviado'); $('form').style.display = 'flex';
   window.scrollTo({top:0,behavior:'smooth'});
 });
 
