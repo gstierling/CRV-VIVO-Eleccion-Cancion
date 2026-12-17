@@ -447,7 +447,7 @@ $('claveLetras').addEventListener('click', e => {
 });
 
 /* Panel de canciones elegidas */
-let registros = [], timerPanel = null, enviando = 0;
+let registros = [], timerPanel = null, enviando = 0, cargando = false;
 const abiertas = new Set();
 function transcurrido(h){
   const m = /^(\d{1,2}):(\d{2}):(\d{2})$/.exec(h || ''); if (!m) return '';
@@ -471,7 +471,8 @@ function jsonp(params){
   });
 }
 async function cargarLista(){
-  if (enviando) return;
+  if (enviando || cargando) return;
+  cargando = true;
   try{
     const d = await jsonp({ action: 'lista' });
     if (!d.ok) throw new Error(d.error || 'Error');
@@ -480,6 +481,7 @@ async function cargarLista(){
     pintarPanel();
     $('pEstado').classList.remove('on');
   }catch(err){ $('pEstado').textContent = 'No se pudo actualizar (' + err.message + ')'; $('pEstado').classList.add('on'); }
+  finally{ cargando = false; }
 }
 function ficha(r){
   const el = document.createElement('div'); el.className = 'ficha' + (r.tocando ? ' toc' : '');
@@ -532,7 +534,7 @@ function abrirPanel(){
   cerrarTeclado(); cerrarAlfa();
   $('panel').classList.add('on'); $('panel').scrollTop = 0; document.body.style.overflow = 'hidden';
   $('pEstado').classList.remove('on'); reloj(); cargarLista();
-  clearInterval(timerPanel); timerPanel = setInterval(cargarLista, 15000);
+  clearInterval(timerPanel); timerPanel = setInterval(cargarLista, 7000);
 }
 $('pCerrar').onclick = () => { $('panel').classList.remove('on'); document.body.style.overflow = ''; clearInterval(timerPanel); clearTimeout(timerReloj); window.scrollTo(0,0); };
 
