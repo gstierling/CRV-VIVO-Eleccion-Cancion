@@ -32,7 +32,8 @@
   input.error{border-color:var(--rojo)}
   .msg-error{color:var(--rojo);font-weight:800;font-size:15px;margin-top:6px;display:none}
   .campo.invalido .msg-error{display:block}
-  #silla{caret-color:transparent;cursor:pointer}
+  #silla,input.alfa{caret-color:transparent;cursor:pointer}
+  input.activo::after{content:''}
   button.enviar{width:100%;font:inherit;font-size:clamp(21px,5.6vw,25px);font-weight:900;padding:19px;border:none;border-radius:16px;
     background:var(--verde);color:var(--blanco);cursor:pointer;letter-spacing:.3px}
   button.enviar:active{background:var(--verde2)}
@@ -57,8 +58,19 @@
   #teclado button:active{background:#3a3a3a}
   #teclado button.ok{background:var(--verde)}
   #teclado button.borrar{font-size:24px}
-  .espacio-teclado{height:0;transition:height .2s}
-  .espacio-teclado.on{height:330px}
+  .espacio-teclado{height:0}
+  #tecladoAlfa{position:fixed;left:0;right:0;bottom:0;background:#0b0b0b;border-top:3px solid var(--verde);padding:10px 5px calc(12px + env(safe-area-inset-bottom));
+    transform:translateY(110%);transition:transform .2s ease;z-index:50}
+  #tecladoAlfa.abierto{transform:none}
+  #tecladoAlfa .visor{max-width:760px;margin:0 auto 8px;padding:0 6px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800;color:var(--gris);font-size:15px}
+  #tecladoAlfa .visor strong{color:var(--blanco);font-size:20px;font-weight:900;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;direction:rtl;text-align:left;flex:1}
+  #tecladoAlfa .fila{max-width:760px;margin:0 auto 7px;display:flex;gap:5px;justify-content:center}
+  #tecladoAlfa button{flex:1;min-width:0;font:inherit;font-size:clamp(20px,5.6vw,28px);font-weight:900;padding:13px 0;border-radius:10px;border:none;background:#262626;color:var(--blanco);cursor:pointer}
+  #tecladoAlfa button:active{background:#3a3a3a}
+  #tecladoAlfa button.esp{flex:4;font-size:16px;color:var(--gris)}
+  #tecladoAlfa button.ancho{flex:1.6;font-size:18px}
+  #tecladoAlfa button.ok{flex:1.6;background:var(--verde);font-size:20px}
+  #tecladoAlfa button.on{background:var(--verde)}
 
   /* Buscador de canciones */
   .estado{color:var(--gris);font-weight:700;font-size:15px;margin-top:8px;min-height:0}
@@ -99,13 +111,13 @@
     </div>
     <div class="campo" data-campo="nombre">
       <label for="nombre">Nombre y apellido <b>*</b></label>
-      <input id="nombre" type="text" maxlength="80" autocapitalize="words" placeholder="Ej: Camila Rojas">
+      <input id="nombre" class="alfa" readonly inputmode="none" type="text" maxlength="80" autocapitalize="words" placeholder="Ej: Camila Rojas">
       <div class="msg-error">Ingresa tu nombre y apellido</div>
     </div>
     <div class="campo" data-campo="cancion">
       <label for="buscar">Canción que te gustaría escuchar <b>*</b></label>
       <div id="modoBuscar">
-        <input id="buscar" type="text" maxlength="100" placeholder="Busca por canción o artista" autocomplete="off" autocorrect="off" spellcheck="false">
+        <input id="buscar" class="alfa" readonly inputmode="none" type="text" maxlength="100" placeholder="Busca por canción o artista" autocomplete="off" autocorrect="off" spellcheck="false">
         <div id="estado" class="estado"></div>
         <ul id="resultados" class="resultados"></ul>
         <button type="button" class="link" id="btnManual">No la encuentro, la escribo yo</button>
@@ -116,8 +128,8 @@
         <button type="button" id="btnCambiar">Cambiar</button>
       </div>
       <div id="modoManual" class="manual">
-        <input id="manArtista" type="text" maxlength="80" placeholder="Artista">
-        <input id="manCancion" type="text" maxlength="100" placeholder="Canción">
+        <input id="manArtista" class="alfa" readonly inputmode="none" type="text" maxlength="80" placeholder="Artista">
+        <input id="manCancion" class="alfa" readonly inputmode="none" type="text" maxlength="100" placeholder="Canción">
         <button type="button" class="link" id="btnVolver">Volver al buscador</button>
       </div>
       <div class="msg-error">Elige o escribe la canción y el artista</div>
@@ -145,6 +157,7 @@
     <button data-k="del" class="borrar">⌫</button><button data-k="0">0</button><button data-k="ok" class="ok">OK</button>
   </div>
 </div>
+<div id="tecladoAlfa"><div class="visor"><span id="alfaTitulo"></span><strong id="alfaVisor"></strong></div><div id="alfaFilas"></div></div>
 <div id="overlay">Enviando…</div>
 
 <script>
@@ -156,10 +169,53 @@ if (LOGO){ $('logoImg').src = LOGO; $('logo').classList.remove('vacio'); }
 
 /* Teclado numérico */
 const silla = $('silla'), teclado = $('teclado');
-function abrirTeclado(){ teclado.classList.add('abierto'); $('espacio').classList.add('on'); silla.classList.add('activo');
+function ajustarEspacio(el){ $('espacio').style.height = el ? (el.offsetHeight + 20) + 'px' : '0'; }
+function abrirTeclado(){ cerrarAlfa(); teclado.classList.add('abierto'); ajustarEspacio(teclado); silla.classList.add('activo');
   document.activeElement && document.activeElement.blur(); $('visor').textContent = silla.value || '–';
   setTimeout(()=>silla.scrollIntoView({behavior:'smooth',block:'center'}),60); }
-function cerrarTeclado(){ teclado.classList.remove('abierto'); $('espacio').classList.remove('on'); silla.classList.remove('activo'); }
+function cerrarTeclado(){ teclado.classList.remove('abierto'); silla.classList.remove('activo'); if (!alfa.classList.contains('abierto')) ajustarEspacio(null); }
+
+/* Teclado alfabético propio */
+const alfa = $('tecladoAlfa');
+const TITULOS = { nombre:'Nombre y apellido', buscar:'Busca canción o artista', manArtista:'Artista', manCancion:'Canción' };
+const FILAS = {
+  abc: ['1234567890','QWERTYUIOP','ASDFGHJKLÑ','ZXCVBNM'],
+  sim: ['ÁÉÍÓÚÜ','&\'-.,!?','()/:#+"']
+};
+let campoAlfa = null, modoSim = false;
+function dibujarAlfa(){
+  const filas = modoSim ? FILAS.sim : FILAS.abc;
+  let h = filas.map((f,i) => '<div class="fila">' + [...f].map(c => `<button type="button" data-k="${c.replace(/"/g,'&quot;')}">${c}</button>`).join('')
+    + (i === filas.length-1 ? '<button type="button" data-k="del" class="ancho">⌫</button>' : '') + '</div>').join('');
+  h += `<div class="fila"><button type="button" data-k="sim" class="ancho${modoSim?' on':''}">${modoSim?'ABC':'Á ?'}</button><button type="button" data-k=" " class="esp">espacio</button><button type="button" data-k="ok" class="ok">OK</button></div>`;
+  $('alfaFilas').innerHTML = h;
+}
+function abrirAlfa(id){
+  cerrarTeclado(); if (campoAlfa) $(campoAlfa).classList.remove('activo');
+  campoAlfa = id; modoSim = false; dibujarAlfa();
+  $(id).classList.add('activo'); $('alfaTitulo').textContent = TITULOS[id] || '';
+  $('alfaVisor').textContent = $(id).value; alfa.classList.add('abierto');
+  requestAnimationFrame(() => { ajustarEspacio(alfa); setTimeout(() => $(id).scrollIntoView({behavior:'smooth', block: id === 'buscar' ? 'start' : 'center'}), 60); });
+}
+function cerrarAlfa(){ alfa.classList.remove('abierto'); if (campoAlfa) $(campoAlfa).classList.remove('activo'); campoAlfa = null; if (!teclado.classList.contains('abierto')) ajustarEspacio(null); }
+alfa.addEventListener('click', e => {
+  e.stopPropagation();
+  const b = e.target.closest('button'); if (!b || !campoAlfa) return;
+  const k = b.dataset.k, inp = $(campoAlfa);
+  if (k === 'ok'){ const id = campoAlfa; cerrarAlfa(); if (id === 'nombre') validar('nombre'); return; }
+  if (k === 'sim'){ modoSim = !modoSim; dibujarAlfa(); return; }
+  let v = inp.value;
+  if (k === 'del') v = v.slice(0,-1);
+  else {
+    if (v.length >= (+inp.maxLength > 0 ? +inp.maxLength : 120)) return;
+    if (k === ' ' && (v === '' || v.endsWith(' '))) return;
+    const inicio = v === '' || v.endsWith(' ') || v.endsWith('(') || v.endsWith('-');
+    v += /[A-ZÑÁÉÍÓÚÜ]/.test(k) && !inicio ? k.toLowerCase() : k;
+  }
+  inp.value = v; $('alfaVisor').textContent = v;
+  inp.dispatchEvent(new Event('input'));
+});
+document.querySelectorAll('input.alfa').forEach(i => i.addEventListener('click', () => abrirAlfa(i.id)));
 silla.addEventListener('click', abrirTeclado);
 silla.addEventListener('focus', e => { e.preventDefault(); abrirTeclado(); });
 teclado.addEventListener('click', e => {
@@ -171,9 +227,7 @@ teclado.addEventListener('click', e => {
   $('visor').textContent = silla.value || '–';
   if (silla.value) marcar('silla', true);
 });
-$('nombre').addEventListener('focus', cerrarTeclado);
 $('nombre').addEventListener('input', () => { if ($('nombre').value.trim()) marcar('nombre', true); });
-['buscar','manArtista','manCancion'].forEach(id => $(id).addEventListener('focus', cerrarTeclado));
 
 /* Buscador de canciones (catálogo de Apple, solo texto: canción y artista) */
 let eleccion = null, modoManual = false, timer = null, nBusq = 0;
@@ -219,19 +273,19 @@ function mostrar(lista){
 }
 function elegir(o){
   eleccion = o; $('elImg').src = o.img ? o.img.replace('100x100bb','300x300bb') : ''; $('elImg').style.display = o.img ? 'block' : 'none'; $('elCancion').textContent = o.cancion; $('elArtista').textContent = o.artista;
-  $('modoBuscar').classList.add('off'); $('elegida').classList.add('on'); marcar('cancion', true);
+  $('modoBuscar').classList.add('off'); $('elegida').classList.add('on'); marcar('cancion', true); cerrarAlfa();
   document.activeElement && document.activeElement.blur();
 }
 function irABuscar(){
   eleccion = null; modoManual = false; $('buscar').value = ''; limpiarResultados(); setEstado('');
   $('elegida').classList.remove('on'); $('modoManual').classList.remove('on'); $('modoBuscar').classList.remove('off');
 }
-$('btnCambiar').onclick = () => { irABuscar(); $('buscar').focus(); };
+$('btnCambiar').onclick = () => { irABuscar(); abrirAlfa('buscar'); };
 $('btnVolver').onclick = irABuscar;
 $('btnManual').onclick = () => {
   modoManual = true; $('modoBuscar').classList.add('off'); $('modoManual').classList.add('on');
   const q = $('buscar').value.trim(); if (q && !$('manCancion').value) $('manCancion').value = q;
-  $('manArtista').focus();
+  abrirAlfa('manArtista');
 };
 ['manArtista','manCancion'].forEach(id => $(id).addEventListener('input', () => {
   if ($('manArtista').value.trim() && $('manCancion').value.trim()) marcar('cancion', true);
@@ -242,6 +296,7 @@ function cancionActual(){
 }
 document.addEventListener('click', e => {
   if (!teclado.contains(e.target) && e.target !== silla) cerrarTeclado();
+  if (!alfa.contains(e.target) && !(e.target.classList && e.target.classList.contains('alfa')) && !e.target.closest('#resultados,#btnManual,#btnCambiar')) cerrarAlfa();
 });
 
 /* Validación */
@@ -258,7 +313,7 @@ function validar(id){
 }
 
 $('form').addEventListener('submit', async e => {
-  e.preventDefault(); cerrarTeclado();
+  e.preventDefault(); cerrarTeclado(); cerrarAlfa();
   const ok = ['silla','nombre','cancion'].map(validar).every(Boolean);
   if (!ok){ const p = document.querySelector('.campo.invalido input'); p && p.scrollIntoView({behavior:'smooth',block:'center'}); return; }
   const c = cancionActual();
