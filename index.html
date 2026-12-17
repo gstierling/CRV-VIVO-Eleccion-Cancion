@@ -161,7 +161,7 @@
       <div class="msg-error">Ingresa el número de la silla</div>
     </div>
     <div class="campo" data-campo="cancion">
-      <label for="buscar">Canción que quieres escuchar <b>*</b></label>
+      <label for="buscar">Canción a escuchar <b>*</b></label>
       <div id="modoBuscar">
         <input id="buscar" class="alfa" readonly inputmode="none" type="text" maxlength="100" placeholder="Busca por canción o artista" autocomplete="off" autocorrect="off" spellcheck="false">
         <div id="estado" class="estado"></div>
@@ -231,6 +231,32 @@ const LOGO = 'data:image/webp;base64,UklGRvIxAABXRUJQVlA4IOYxAADw4ACdASqAAkQBPj0
 const $ = id => document.getElementById(id);
 if (LOGO){ $('logoImg').src = LOGO; $('logo').classList.remove('vacio'); }
 
+/* Posición del cursor en cada campo (para poder editar en medio del texto) */
+const posCur = {};
+const medir = document.createElement('canvas').getContext('2d');
+function fuente(inp){ const cs = getComputedStyle(inp); medir.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; return cs; }
+function getPos(inp){ const p = posCur[inp.id]; return (p == null || p > inp.value.length) ? inp.value.length : p; }
+function posDesdeToque(inp, clientX){
+  const cs = fuente(inp), rc = inp.getBoundingClientRect();
+  const x = clientX - rc.left - parseFloat(cs.paddingLeft) - parseFloat(cs.borderLeftWidth) + inp.scrollLeft;
+  const v = inp.value; let mejor = v.length, dist = Infinity;
+  for (let i = 0; i <= v.length; i++){ const d = Math.abs(medir.measureText(v.slice(0, i)).width - x); if (d < dist){ dist = d; mejor = i; } }
+  return mejor;
+}
+function editar(inp, k, max){
+  let v = inp.value, p = getPos(inp);
+  if (k === 'del'){ if (p === 0) return; v = v.slice(0, p-1) + v.slice(p); p--; }
+  else {
+    if (v.length >= max) return;
+    if (k === ' ' && (p === 0 || v[p-1] === ' ' || v[p] === ' ')) return;
+    const antes = p === 0 ? '' : v[p-1];
+    const inicio = p === 0 || antes === ' ' || antes === '(' || antes === '-';
+    const ch = /[A-ZÑÁÉÍÓÚÜ]/.test(k) && !inicio ? k.toLowerCase() : k;
+    v = v.slice(0, p) + ch + v.slice(p); p++;
+  }
+  inp.value = v; posCur[inp.id] = p;
+}
+
 /* Teclado numérico */
 const silla = $('silla'), teclado = $('teclado');
 function ajustarEspacio(el){ $('espacio').style.height = el ? Math.max(el.offsetHeight + 20, window.innerHeight) + 'px' : '0'; }
@@ -273,26 +299,21 @@ alfa.addEventListener('click', e => {
   const k = b.dataset.k, inp = $(campoAlfa);
   if (k === 'ok'){ const id = campoAlfa; cerrarAlfa(); if (id === 'nombre') validar('nombre'); return; }
   if (k === 'sim'){ modoSim = !modoSim; dibujarAlfa(); return; }
-  let v = inp.value;
-  if (k === 'del') v = v.slice(0,-1);
-  else {
-    if (v.length >= (+inp.maxLength > 0 ? +inp.maxLength : 120)) return;
-    if (k === ' ' && (v === '' || v.endsWith(' '))) return;
-    const inicio = v === '' || v.endsWith(' ') || v.endsWith('(') || v.endsWith('-');
-    v += /[A-ZÑÁÉÍÓÚÜ]/.test(k) && !inicio ? k.toLowerCase() : k;
-  }
-  inp.value = v; $('alfaVisor').textContent = v;
+  editar(inp, k, +inp.maxLength > 0 ? +inp.maxLength : 120);
+  $('alfaVisor').textContent = inp.value;
   inp.dispatchEvent(new Event('input'));
 });
-document.querySelectorAll('input.alfa').forEach(i => i.addEventListener('click', () => abrirAlfa(i.id)));
-silla.addEventListener('click', abrirTeclado);
+document.querySelectorAll('input.alfa').forEach(i => i.addEventListener('click', e => {
+  posCur[i.id] = posDesdeToque(i, e.clientX);
+  if (campoAlfa !== i.id) abrirAlfa(i.id);
+}));
+silla.addEventListener('click', e => { posCur.silla = posDesdeToque(silla, e.clientX); if (!teclado.classList.contains('abierto')) abrirTeclado(); });
 silla.addEventListener('focus', e => { e.preventDefault(); abrirTeclado(); });
 teclado.addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   const k = b.dataset.k;
   if (k === 'ok'){ cerrarTeclado(); validar('silla'); return; }
-  if (k === 'del') silla.value = silla.value.slice(0,-1);
-  else if (silla.value.length < 5) silla.value += k;
+  editar(silla, k, 5);
   $('visor').textContent = silla.value || '–';
   if (silla.value) marcar('silla', true);
 });
@@ -349,12 +370,12 @@ function irABuscar(){
   eleccion = null; modoManual = false; $('buscar').value = ''; limpiarResultados(); setEstado('');
   $('elegida').classList.remove('on'); $('modoManual').classList.remove('on'); $('modoBuscar').classList.remove('off');
 }
-$('btnCambiar').onclick = () => { irABuscar(); abrirAlfa('buscar'); };
+$('btnCambiar').onclick = () => { irABuscar(); posCur.buscar = null; abrirAlfa('buscar'); };
 $('btnVolver').onclick = irABuscar;
 $('btnManual').onclick = () => {
   modoManual = true; $('modoBuscar').classList.add('off'); $('modoManual').classList.add('on');
   const q = $('buscar').value.trim(); if (q && !$('manCancion').value) $('manCancion').value = q;
-  abrirAlfa('manArtista');
+  posCur.manArtista = null; abrirAlfa('manArtista');
 };
 ['manArtista','manCancion'].forEach(id => $(id).addEventListener('input', () => {
   if ($('manArtista').value.trim() && $('manCancion').value.trim()) marcar('cancion', true);
@@ -505,11 +526,12 @@ let ultimoValor = null;
 function pintarCaret(){
   const inp = document.querySelector('input.activo');
   if (!inp || inp.offsetParent === null){ caret.style.display = 'none'; requestAnimationFrame(pintarCaret); return; }
-  const cs = getComputedStyle(inp), rc = inp.getBoundingClientRect();
-  medidor.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const cs = fuente(inp), rc = inp.getBoundingClientRect();
   const pl = parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth), pr = parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth);
-  if (inp.value !== ultimoValor){ inp.scrollLeft = inp.scrollWidth; ultimoValor = inp.value; }
-  const w = Math.min(medidor.measureText(inp.value).width - inp.scrollLeft, rc.width - pl - pr);
+  const ancho = rc.width - pl - pr, xc = medir.measureText(inp.value.slice(0, getPos(inp))).width;
+  if (xc - inp.scrollLeft > ancho - 4) inp.scrollLeft = xc - ancho + 4;
+  else if (xc < inp.scrollLeft) inp.scrollLeft = Math.max(0, xc - 20);
+  const w = Math.min(xc - inp.scrollLeft, ancho);
   const h = parseFloat(cs.fontSize) * 1.25;
   caret.style.height = h + 'px';
   caret.style.left = (rc.left + window.scrollX + pl + Math.max(0, w) + 1) + 'px';
