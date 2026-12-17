@@ -17,8 +17,8 @@
   html,body{min-height:100%;background:var(--negro);color:var(--blanco);font-family:'Nunito',system-ui,sans-serif}
   body{display:flex;flex-direction:column;align-items:center;padding:max(16px,env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
   .wrap{width:100%;max-width:640px;display:flex;flex-direction:column;gap:18px}
-  .logo{background:var(--blanco);border-radius:20px;padding:14px;display:flex;justify-content:center;align-items:center}
-  .logo img{width:100%;max-width:340px;height:auto;display:block}
+  .logo{background:var(--blanco);border-radius:16px;padding:8px 14px;align-self:center;display:flex;justify-content:center;align-items:center}
+  .logo img{width:150px;max-width:100%;height:auto;display:block}
   .logo.vacio{display:none}
   h1{font-size:clamp(26px,7.5vw,38px);font-weight:900;line-height:1.1;text-align:center}
   h1 span{color:var(--verde)}
@@ -64,8 +64,8 @@
   #tecladoAlfa.abierto{transform:none}
   #tecladoAlfa .visor{max-width:760px;margin:0 auto 8px;padding:0 6px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800;color:var(--gris);font-size:15px}
   #tecladoAlfa .visor strong{color:var(--blanco);font-size:20px;font-weight:900;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;direction:rtl;text-align:left;flex:1}
-  #tecladoAlfa .fila{max-width:760px;margin:0 auto 7px;display:flex;gap:5px;justify-content:center}
-  #tecladoAlfa button{flex:1;min-width:0;font:inherit;font-size:clamp(20px,5.6vw,28px);font-weight:900;padding:13px 0;border-radius:10px;border:none;background:#262626;color:var(--blanco);cursor:pointer}
+  #tecladoAlfa .fila{max-width:760px;margin:0 auto 6px;display:flex;gap:5px;justify-content:center}
+  #tecladoAlfa button{flex:1;min-width:0;font:inherit;font-size:clamp(18px,5vw,24px);font-weight:900;padding:9px 0;border-radius:9px;border:none;background:#262626;color:var(--blanco);cursor:pointer}
   #tecladoAlfa button:active{background:#3a3a3a}
   #tecladoAlfa button.esp{flex:4;font-size:16px;color:var(--gris)}
   #tecladoAlfa button.ancho{flex:1.6;font-size:18px}
@@ -227,18 +227,23 @@ if (LOGO){ $('logoImg').src = LOGO; $('logo').classList.remove('vacio'); }
 
 /* Teclado numérico */
 const silla = $('silla'), teclado = $('teclado');
-function ajustarEspacio(el){ $('espacio').style.height = el ? (el.offsetHeight + 20) + 'px' : '0'; }
+function ajustarEspacio(el){ $('espacio').style.height = el ? Math.max(el.offsetHeight + 20, window.innerHeight) + 'px' : '0'; }
+function subirCampo(inp){
+  const ref = inp.closest('.campo') || inp;
+  const y = ref.getBoundingClientRect().top + window.scrollY - 14;
+  window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+}
 function abrirTeclado(){ cerrarAlfa(); teclado.classList.add('abierto'); ajustarEspacio(teclado); silla.classList.add('activo');
   document.activeElement && document.activeElement.blur(); $('visor').textContent = silla.value || '–';
-  setTimeout(()=>silla.scrollIntoView({behavior:'smooth',block:'center'}),60); }
+  setTimeout(()=>subirCampo(silla),60); }
 function cerrarTeclado(){ teclado.classList.remove('abierto'); silla.classList.remove('activo'); if (!alfa.classList.contains('abierto')) ajustarEspacio(null); }
 
 /* Teclado alfabético propio */
 const alfa = $('tecladoAlfa');
 const TITULOS = { nombre:'Tu nombre', buscar:'Busca canción o artista', manArtista:'Artista', manCancion:'Canción' };
 const FILAS = {
-  abc: ['1234567890','QWERTYUIOP','ASDFGHJKLÑ','ZXCVBNM'],
-  sim: ['ÁÉÍÓÚÜ','&\'-.,!?','()/:#+"']
+  abc: ['QWERTYUIOP','ASDFGHJKLÑ','ZXCVBNM'],
+  sim: ['1234567890','ÁÉÍÓÚÜ&\'-.','()/:#+",!?']
 };
 let campoAlfa = null, modoSim = false;
 function dibujarAlfa(){
@@ -253,7 +258,7 @@ function abrirAlfa(id){
   campoAlfa = id; modoSim = false; dibujarAlfa();
   $(id).classList.add('activo'); $('alfaTitulo').textContent = TITULOS[id] || '';
   $('alfaVisor').textContent = $(id).value; alfa.classList.add('abierto');
-  requestAnimationFrame(() => { ajustarEspacio(alfa); setTimeout(() => $(id).scrollIntoView({behavior:'smooth', block: id === 'buscar' ? 'start' : 'center'}), 60); });
+  requestAnimationFrame(() => { ajustarEspacio(alfa); setTimeout(() => subirCampo($(id)), 60); });
 }
 function cerrarAlfa(){ alfa.classList.remove('abierto'); if (campoAlfa) $(campoAlfa).classList.remove('activo'); campoAlfa = null; if (!teclado.classList.contains('abierto')) ajustarEspacio(null); }
 alfa.addEventListener('click', e => {
@@ -372,7 +377,7 @@ function validar(id){
 $('form').addEventListener('submit', async e => {
   e.preventDefault(); cerrarTeclado(); cerrarAlfa();
   const ok = ['silla','nombre','cancion'].map(validar).every(Boolean);
-  if (!ok){ const p = document.querySelector('.campo.invalido input'); p && p.scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  if (!ok){ const p = document.querySelector('.campo.invalido input'); p && subirCampo(p); return; }
   const c = cancionActual();
   const datos = { silla: silla.value.trim(), nombre: $('nombre').value.trim(), artista: c.artista, cancion: c.cancion };
   $('btnEnviar').disabled = true; $('overlay').style.display = 'flex';
