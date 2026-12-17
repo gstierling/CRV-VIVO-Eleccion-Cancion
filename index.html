@@ -145,15 +145,15 @@
   <p class="bajada">Completa tus datos y cuéntanos qué canción quieres escuchar</p>
 
   <form id="form" novalidate autocomplete="off">
+    <div class="campo" data-campo="nombre">
+      <label for="nombre">Tu nombre <b>*</b></label>
+      <input id="nombre" class="alfa" readonly inputmode="none" type="text" maxlength="80" autocapitalize="words" placeholder="Ej: Camila Rojas">
+      <div class="msg-error">Ingresa tu nombre</div>
+    </div>
     <div class="campo" data-campo="silla">
       <label for="silla">Silla número <b>*</b></label>
       <input id="silla" type="text" readonly inputmode="none" placeholder="Toca para ingresar">
       <div class="msg-error">Ingresa el número de la silla</div>
-    </div>
-    <div class="campo" data-campo="nombre">
-      <label for="nombre">Nombre <b>*</b></label>
-      <input id="nombre" class="alfa" readonly inputmode="none" type="text" maxlength="80" autocapitalize="words" placeholder="Ej: Camila Rojas">
-      <div class="msg-error">Ingresa tu nombre</div>
     </div>
     <div class="campo" data-campo="cancion">
       <label for="buscar">Canción que quieres escuchar <b>*</b></label>
@@ -235,7 +235,7 @@ function cerrarTeclado(){ teclado.classList.remove('abierto'); silla.classList.r
 
 /* Teclado alfabético propio */
 const alfa = $('tecladoAlfa');
-const TITULOS = { nombre:'Nombre', buscar:'Busca canción o artista', manArtista:'Artista', manCancion:'Canción' };
+const TITULOS = { nombre:'Tu nombre', buscar:'Busca canción o artista', manArtista:'Artista', manCancion:'Canción' };
 const FILAS = {
   abc: ['1234567890','QWERTYUIOP','ASDFGHJKLÑ','ZXCVBNM'],
   sim: ['ÁÉÍÓÚÜ','&\'-.,!?','()/:#+"']
