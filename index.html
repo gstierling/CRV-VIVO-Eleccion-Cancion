@@ -97,11 +97,11 @@
   /* Clave */
   .clave{margin-top:26px;display:flex;flex-direction:column;align-items:center;gap:10px}
   .clave .puntos{display:flex;gap:6px;min-height:12px}
-  .clave .puntos i{width:10px;height:10px;border-radius:50%;background:#333}
+  .clave .puntos i{width:12px;height:12px;border-radius:50%;background:#555}
   .clave .puntos i.on{background:var(--verde)}
-  .clave .letras{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;width:100%;max-width:420px}
-  .clave .letras button{font:inherit;font-size:20px;font-weight:900;padding:10px 0;border-radius:10px;border:2px solid #2a2a2a;background:#141414;color:#6d6d6d;cursor:pointer}
-  .clave .letras button:active{background:#262626;color:var(--blanco)}
+  .clave .letras{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;width:100%;max-width:520px}
+  .clave .letras button{font:inherit;font-size:clamp(20px,6vw,28px);font-weight:900;padding:12px 0;border-radius:12px;border:2px solid var(--verde);background:#1f1f1f;color:var(--blanco);cursor:pointer;min-width:0}
+  .clave .letras button:active{background:var(--verde);color:var(--blanco)}
   .clave.error .puntos i{background:var(--rojo)}
   .clave.error{animation:temblor .35s}
   @keyframes temblor{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
@@ -398,9 +398,9 @@ $('btnNuevo').addEventListener('click', () => {
   window.scrollTo({top:0,behavior:'smooth'});
 });
 
-/* Clave VIVOCANCIÓN (se teclea al revés, con las dos últimas letras intercambiadas) */
-const PALABRA = ['V','I','V','O','C','A','N','C','I','Ó','N'];
-const CLAVE = 'NÓICNACOVVI';
+/* Clave CANCIÓN (se teclea al revés, con las dos últimas letras intercambiadas) */
+const PALABRA = ['C','A','N','C','I','Ó','N'];
+const CLAVE = 'NÓICNCA';
 let tecleado = '';
 function pintarPuntos(){ $('clavePuntos').innerHTML = PALABRA.map((_,i) => `<i class="${i < tecleado.length ? 'on' : ''}"></i>`).join(''); }
 $('claveLetras').innerHTML = PALABRA.map(l => `<button type="button" data-l="${l}">${l}</button>`).join('');
