@@ -24,7 +24,7 @@
   h1 span{color:var(--verde)}
   .bajada{text-align:center;color:var(--gris);font-size:clamp(16px,4.3vw,19px);font-weight:700;margin-top:-6px}
   form{background:var(--panel);border:2px solid var(--linea);border-radius:22px;padding:22px 18px;display:flex;flex-direction:column;gap:20px}
-  label{display:block;font-size:clamp(17px,4.6vw,20px);font-weight:800;margin-bottom:8px}
+  label{display:block;font-size:clamp(21px,5.75vw,25px);font-weight:800;margin-bottom:8px}
   label b{color:var(--verde)}
   input{width:100%;font:inherit;font-size:clamp(19px,5vw,22px);font-weight:700;padding:16px 16px;border-radius:14px;
     border:3px solid transparent;background:var(--blanco);color:#000;outline:none}
@@ -51,13 +51,13 @@
   #teclado{position:fixed;left:0;right:0;bottom:0;background:#0b0b0b;border-top:3px solid var(--verde);padding:12px 12px calc(14px + env(safe-area-inset-bottom));
     transform:translateY(110%);transition:transform .2s ease;z-index:50}
   #teclado.abierto{transform:none}
-  #teclado .visor{max-width:640px;margin:0 auto 10px;display:flex;justify-content:space-between;align-items:center;font-weight:800;color:var(--gris);font-size:16px}
-  #teclado .visor strong{color:var(--blanco);font-size:30px;font-weight:900;min-width:60px;text-align:right}
-  #teclado .grid{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-  #teclado button{font:inherit;font-size:30px;font-weight:900;padding:16px 0;border-radius:14px;border:none;background:#262626;color:var(--blanco);cursor:pointer}
+  #teclado .visor{max-width:640px;margin:0 auto 8px;display:flex;justify-content:space-between;align-items:center;font-weight:800;color:var(--gris);font-size:16px}
+  #teclado .visor strong{color:var(--blanco);font-size:23px;font-weight:900;min-width:60px;text-align:right}
+  #teclado .grid{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  #teclado button{font:inherit;font-size:23px;font-weight:900;padding:11px 0;border-radius:11px;border:none;background:#262626;color:var(--blanco);cursor:pointer}
   #teclado button:active{background:#3a3a3a}
   #teclado button.ok{background:var(--verde)}
-  #teclado button.borrar{font-size:24px}
+  #teclado button.borrar{font-size:19px}
   .espacio-teclado{height:0}
   #tecladoAlfa{position:fixed;left:0;right:0;bottom:0;background:#0b0b0b;border-top:3px solid var(--verde);padding:10px 5px calc(12px + env(safe-area-inset-bottom));
     transform:translateY(110%);transition:transform .2s ease;z-index:50}
@@ -93,6 +93,9 @@
   #modoBuscar.off{display:none}
   .campo.invalido #buscar,.campo.invalido .manual input:placeholder-shown{border-color:var(--rojo)}
 
+  #caret{position:absolute;width:3px;background:#000;border-radius:2px;pointer-events:none;display:none;z-index:40;animation:parpadeo 1s steps(1) infinite}
+  @keyframes parpadeo{50%{opacity:0}}
+
   #overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:60;font-size:22px;font-weight:900}
 </style>
 </head>
@@ -105,17 +108,17 @@
 
   <form id="form" novalidate autocomplete="off">
     <div class="campo" data-campo="silla">
-      <label for="silla">Número de ubicación de la silla <b>*</b></label>
+      <label for="silla">Silla número <b>*</b></label>
       <input id="silla" type="text" readonly inputmode="none" placeholder="Toca para ingresar">
       <div class="msg-error">Ingresa el número de la silla</div>
     </div>
     <div class="campo" data-campo="nombre">
-      <label for="nombre">Nombre y apellido <b>*</b></label>
+      <label for="nombre">Nombre <b>*</b></label>
       <input id="nombre" class="alfa" readonly inputmode="none" type="text" maxlength="80" autocapitalize="words" placeholder="Ej: Camila Rojas">
-      <div class="msg-error">Ingresa tu nombre y apellido</div>
+      <div class="msg-error">Ingresa tu nombre</div>
     </div>
     <div class="campo" data-campo="cancion">
-      <label for="buscar">Canción que te gustaría escuchar <b>*</b></label>
+      <label for="buscar">Canción que quieres escuchar <b>*</b></label>
       <div id="modoBuscar">
         <input id="buscar" class="alfa" readonly inputmode="none" type="text" maxlength="100" placeholder="Busca por canción o artista" autocomplete="off" autocorrect="off" spellcheck="false">
         <div id="estado" class="estado"></div>
@@ -149,7 +152,7 @@
 </div>
 
 <div id="teclado">
-  <div class="visor"><span>Número de silla</span><strong id="visor">–</strong></div>
+  <div class="visor"><span>Silla número</span><strong id="visor">–</strong></div>
   <div class="grid">
     <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
     <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
@@ -158,6 +161,7 @@
   </div>
 </div>
 <div id="tecladoAlfa"><div class="visor"><span id="alfaTitulo"></span><strong id="alfaVisor"></strong></div><div id="alfaFilas"></div></div>
+<div id="caret"></div>
 <div id="overlay">Enviando…</div>
 
 <script>
@@ -177,7 +181,7 @@ function cerrarTeclado(){ teclado.classList.remove('abierto'); silla.classList.r
 
 /* Teclado alfabético propio */
 const alfa = $('tecladoAlfa');
-const TITULOS = { nombre:'Nombre y apellido', buscar:'Busca canción o artista', manArtista:'Artista', manCancion:'Canción' };
+const TITULOS = { nombre:'Nombre', buscar:'Busca canción o artista', manArtista:'Artista', manCancion:'Canción' };
 const FILAS = {
   abc: ['1234567890','QWERTYUIOP','ASDFGHJKLÑ','ZXCVBNM'],
   sim: ['ÁÉÍÓÚÜ','&\'-.,!?','()/:#+"']
@@ -308,7 +312,6 @@ function validar(id){
   if (id === 'cancion'){ const c = cancionActual(); const ok = !!(c.artista && c.cancion); marcar(id, ok); return ok; }
   const v = $(id).value.trim();
   let ok = v.length > 0;
-  if (id === 'nombre') ok = v.split(/\s+/).filter(Boolean).length >= 2;
   marcar(id, ok); return ok;
 }
 
@@ -340,6 +343,26 @@ $('btnNuevo').addEventListener('click', () => {
   $('confirmacion').style.display = 'none'; $('form').style.display = 'flex';
   window.scrollTo({top:0,behavior:'smooth'});
 });
+
+/* Barra parpadeante en el campo activo */
+const caret = $('caret'), medidor = document.createElement('canvas').getContext('2d');
+let ultimoValor = null;
+function pintarCaret(){
+  const inp = document.querySelector('input.activo');
+  if (!inp || inp.offsetParent === null){ caret.style.display = 'none'; requestAnimationFrame(pintarCaret); return; }
+  const cs = getComputedStyle(inp), rc = inp.getBoundingClientRect();
+  medidor.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const pl = parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth), pr = parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth);
+  if (inp.value !== ultimoValor){ inp.scrollLeft = inp.scrollWidth; ultimoValor = inp.value; }
+  const w = Math.min(medidor.measureText(inp.value).width - inp.scrollLeft, rc.width - pl - pr);
+  const h = parseFloat(cs.fontSize) * 1.25;
+  caret.style.height = h + 'px';
+  caret.style.left = (rc.left + window.scrollX + pl + Math.max(0, w) + 1) + 'px';
+  caret.style.top = (rc.top + window.scrollY + (rc.height - h) / 2) + 'px';
+  caret.style.display = 'block';
+  requestAnimationFrame(pintarCaret);
+}
+requestAnimationFrame(pintarCaret);
 </script>
 </body>
 </html>
